@@ -38,19 +38,26 @@ def shortest_distance(task):
     return None
 
 
-def make_task(seed):
+def make_task(seed, difficulty="standard"):
     rng = random.Random(seed)
-    size = 7
+    if difficulty == "standard":
+        size, density, min_distance, max_distance, extra_steps = 7, .25, 6, 16, 2
+    elif difficulty == "medium":
+        size, density, min_distance, max_distance, extra_steps = 10, .30, 14, 25, 2
+    elif difficulty == "hard":
+        size, density, min_distance, max_distance, extra_steps = 15, .35, 26, 50, 0
+    else:
+        raise ValueError(f"Unknown difficulty: {difficulty}")
     while True:
-        grid = [["#" if rng.random() < .25 else "." for _ in range(size)] for _ in range(size)]
+        grid = [["#" if rng.random() < density else "." for _ in range(size)] for _ in range(size)]
         start, goal = rng.sample(range(size * size), 2)
         grid[start // size][start % size] = "S"
         grid[goal // size][goal % size] = "G"
         rows = tuple("".join(row) for row in grid)
         task = Task(seed, rows, 0)
         distance = shortest_distance(task)
-        if distance is not None and 6 <= distance <= 16:
-            return Task(seed, rows, distance + 2)
+        if distance is not None and min_distance <= distance <= max_distance:
+            return Task(seed, rows, distance + extra_steps)
 
 
 class Environment:

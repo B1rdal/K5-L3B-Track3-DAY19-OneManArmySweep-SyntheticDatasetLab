@@ -1,5 +1,6 @@
 {
   "source": "chatgpt_batch",
+  "difficulty": "standard",
   "generated": 20,
   "accepted": 20,
   "rejected": 0,

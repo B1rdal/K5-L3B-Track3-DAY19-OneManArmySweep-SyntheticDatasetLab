@@ -1,0 +1,12 @@
+{
+  "source": "chatgpt_batch",
+  "difficulty": "hard",
+  "generated": 12,
+  "accepted": 12,
+  "rejected": 0,
+  "pass_rate": 1.0,
+  "unique_tasks": 6,
+  "mixed_result_tasks": 0,
+  "unique_accepted_task_paths": 11,
+  "rejection_reasons": {}
+}

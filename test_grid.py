@@ -31,6 +31,19 @@ class VerifierTests(unittest.TestCase):
             self.assertEqual(task, make_task(seed))
             self.assertEqual(shortest_distance(task) + 2, task.max_steps)
 
+    def test_difficulty_levels(self):
+        for difficulty, size, minimum, maximum, slack in (
+            ("medium", 10, 14, 25, 2), ("hard", 15, 26, 50, 0)
+        ):
+            for seed in range(101, 107):
+                task = make_task(seed, difficulty)
+                distance = shortest_distance(task)
+                self.assertEqual(task, make_task(seed, difficulty))
+                self.assertEqual(len(task.grid), size)
+                self.assertTrue(all(len(row) == size for row in task.grid))
+                self.assertTrue(minimum <= distance <= maximum)
+                self.assertEqual(task.max_steps, distance + slack)
+
 
 if __name__ == "__main__":
     unittest.main()

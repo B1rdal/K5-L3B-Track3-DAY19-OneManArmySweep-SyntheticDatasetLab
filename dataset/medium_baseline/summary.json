@@ -1,0 +1,14 @@
+{
+  "source": "stochastic_heuristic_policy",
+  "difficulty": "medium",
+  "generated": 30,
+  "accepted": 0,
+  "rejected": 30,
+  "pass_rate": 0.0,
+  "unique_tasks": 6,
+  "mixed_result_tasks": 0,
+  "unique_accepted_task_paths": 0,
+  "rejection_reasons": {
+    "goal_not_reached": 30
+  }
+}

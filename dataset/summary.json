@@ -1,5 +1,6 @@
 {
   "source": "stochastic_heuristic_policy",
+  "difficulty": "standard",
   "generated": 150,
   "accepted": 90,
   "rejected": 60,

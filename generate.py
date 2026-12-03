@@ -38,6 +38,7 @@ def write_jsonl(path, rows):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--difficulty", choices=("standard", "medium", "hard"), default="standard")
     parser.add_argument("--tasks", type=int, default=30)
     parser.add_argument("--trials", type=int, default=5)
     parser.add_argument("--seed", type=int, default=19)
@@ -51,19 +52,20 @@ def main():
         candidates = [json.loads(line) for line in args.candidates.read_text(encoding="utf-8-sig").splitlines() if line.strip()]
         source = "chatgpt_batch"
     else:
-        candidates = [{"seed": seed, "trial": trial, "answer": sample_path(make_task(seed), seed * 1000 + trial)}
+        candidates = [{"seed": seed, "trial": trial, "answer": sample_path(make_task(seed, args.difficulty), seed * 1000 + trial)}
                       for seed in range(args.seed, args.seed + args.tasks) for trial in range(args.trials)]
         source = "stochastic_heuristic_policy"
     for candidate in candidates:
-        task = make_task(candidate["seed"])
+        task = make_task(candidate["seed"], args.difficulty)
         passed, reason = verify(task, candidate["answer"])
-        rows.append({**asdict(task), **candidate, "source": source, "passed": passed, "reason": reason})
+        rows.append({**asdict(task), "trial": candidate["trial"], "answer": candidate["answer"],
+                     "difficulty": args.difficulty, "source": source, "passed": passed, "reason": reason})
     accepted = [row for row in rows if row["passed"]]
     rejected = [row for row in rows if not row["passed"]]
     grouped = {}
     for row in rows:
         grouped.setdefault(row["seed"], set()).add(row["passed"])
-    summary = {"source": source, "generated": len(rows), "accepted": len(accepted), "rejected": len(rejected),
+    summary = {"source": source, "difficulty": args.difficulty, "generated": len(rows), "accepted": len(accepted), "rejected": len(rejected),
                "pass_rate": len(accepted) / len(rows) if rows else 0,
                "unique_tasks": len(grouped), "mixed_result_tasks": sum(len(values) == 2 for values in grouped.values()),
                "unique_accepted_task_paths": len({(row["seed"], row["answer"]) for row in accepted}),
