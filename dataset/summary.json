@@ -1,0 +1,13 @@
+{
+  "source": "stochastic_heuristic_policy",
+  "generated": 150,
+  "accepted": 90,
+  "rejected": 60,
+  "pass_rate": 0.6,
+  "unique_tasks": 30,
+  "mixed_result_tasks": 21,
+  "unique_accepted_task_paths": 76,
+  "rejection_reasons": {
+    "goal_not_reached": 60
+  }
+}

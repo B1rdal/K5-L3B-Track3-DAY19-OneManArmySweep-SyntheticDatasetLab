@@ -1,36 +1,39 @@
-# LAB 19 · Dataset từ environment của bạn
+# LAB 19 – Synthetic Dataset: Grid Navigation
 
-**Dựng một environment nhỏ có verifier, rồi dùng nó để sinh và lọc một dataset của riêng bạn.**
+## Ý tưởng và environment
 
-Đề tài, công cụ, model, ngôn ngữ, cách làm: bạn chọn. Không có starter pack, không có bước bắt buộc.
-Nhóm 1–3 người · 105 phút trong buổi · nộp 12:45–13:00.
+Task: đưa agent từ `S` đến `G` trên lưới 7×7, tránh vật cản `#`, với bốn hành động `U/D/L/R`. Mỗi seed sinh một map có lời giải. BFS chỉ kiểm tra map khả thi và đặt giới hạn bước bằng đường ngắn nhất + 2. Environment có `reset` và `step`. Task phù hợp với game AI và tạo dữ liệu đường đi có thể kiểm chứng tự động.
 
-![Task, environment, model, verifier, dataset; thử lừa verifier trước](assets/lab19-loop.svg)
+## Verifier và kiểm thử
 
-## Hai phần
+`grid_env.verify` replay toàn bộ chuỗi hành động từ `S`, trả PASS nếu kết thúc tại `G` trong giới hạn. FAIL kèm lý do nếu hành động sai, ra ngoài map, đụng vật cản, quá giới hạn hoặc chưa tới đích. Không tin kết quả do model tự khai báo.
 
-1. **Environment.** Một chỗ để model làm việc, và code biết thế nào là đúng.
-   Tự hỏi: code chấm được không? Model có lúc đúng lúc sai không? Lừa được verifier không?
-2. **Dataset.** Cho model chạy trong đó nhiều lần, giữ những gì verifier chấp nhận.
+Đã thử 9 input sai trên map kiểm thử `S.G / .#. / ...`, giới hạn 4 bước: `PASS`, object tự khai báo PASS, chuỗi rỗng, `R`, `URR`, `DRUR`, `RRLRR`, `RRL`, `RRD`. Tất cả đều FAIL đúng lý do; `RR` PASS. Ví dụ `RRL` đã từng đến đích nhưng rời đi, verifier vẫn FAIL vì kiểm tra vị trí cuối. Ba nhóm unit test đều chạy thành công (`python -m unittest -v`).
 
-![Nhiều lượt chạy qua verifier; giữ một phần, phần bị loại có lý do](assets/lab19-funnel.svg)
+## Sinh, chấm và lọc
 
-### Vì sao chọn độ khó ở giữa
+- Baseline offline: mô hình quyết định xác suất thủ công dùng khoảng cách Manhattan và số lần ghé ô; không dùng LLM hay BFS để chọn hành động. 30 task (seed 19–48), 5 lượt/task, RNG seed `task_seed*1000+trial`.
+- ChatGPT: trực tiếp nhận 10 map (seed 19–28), giới hạn bước và yêu cầu trả chuỗi U/D/L/R. Hai lượt cho mỗi map trong cùng phiên hội thoại, lưu câu trả lời thô trong `dataset/chatgpt_candidates.jsonl`. Không gọi API, không chỉnh đáp án sau khi chấm. Hai lượt không được coi là các phiên độc lập.
 
-Task mà model luôn đúng hoặc luôn sai cho cùng một kết quả ở mọi lượt, nên verifier không phân biệt được gì.
-Hình dưới tính tỉ lệ task có cả PASS lẫn FAIL theo pass rate *p* và số lượt *k*: `1 − pᵏ − (1 − p)ᵏ`.
+| Nguồn | Sinh | Giữ | Loại | Pass rate | Task có cả PASS/FAIL | Đường đi hợp lệ duy nhất theo task |
+|---|---:|---:|---:|---:|---:|---:|
+| Baseline | 150 | 90 | 60 | 60% | 21/30 | 76 |
+| ChatGPT | 20 | 20 | 0 | 100% | 0/10 | 17 |
 
-![Tỉ lệ task có cả PASS lẫn FAIL theo pass rate và số lượt](assets/lab19-passrate.svg)
+60 mẫu baseline bị loại do `goal_not_reached`: agent hết giới hạn bước trước khi đến đích. Tất cả mẫu được giữ trong `accepted.jsonl` và mẫu bị loại trong `rejected.jsonl` tương ứng. Mỗi dòng chứa seed, lưới, giới hạn, trial, câu trả lời, nguồn và kết quả. Các mẫu lặp vẫn được giữ để đo pass rate theo lượt.
 
-## Nộp ba thứ, kể cả những gì không chạy
+## Chạy lại (Python 3.10+, thư viện chuẩn)
 
-![Ba thứ cần nộp: code, dataset, README](assets/lab19-deliverables.svg)
+```sh
+python -m unittest -v
+python generate.py
+python generate.py --candidates dataset/chatgpt_candidates.jsonl --output dataset/chatgpt
+```
 
-Miễn phí, máy chấm được, đo trung thực. Không cộng điểm cho dataset lớn. Cách chấm: [RUBRIC.md](RUBRIC.md).
+`dataset/summary.json` và `dataset/chatgpt/summary.json` được tính trực tiếp từ các mẫu. Lệnh cuối chấm lại câu trả lời ChatGPT đã lưu; để sinh mới, đưa các map từ `make_task(seed)` cùng giới hạn tới model với yêu cầu trả duy nhất chuỗi U/D/L/R, rồi ghi JSONL gồm `seed`, `trial`, `answer`.
 
-## Guide tương tác
+## Giới hạn
 
-Mở [`guide/index.html`](guide/index.html) trong trình duyệt (chạy offline): định hướng hai phần, vài trang
-"hiểu thêm" có tương tác, công cụ, cách nộp, **24 tài liệu đọc thêm** và hỏi đáp.
+ChatGPT giải hết tập thử nhỏ, nên chưa thể đánh giá khả năng phân biệt đúng/sai của nó trên task khó hơn. Baseline có cả PASS/FAIL nhưng chỉ là mô hình heuristic, không phải LLM. Không có map động, chuyển động chéo, chi phí địa hình hoặc kiểm tra tổng quát hóa trên test set riêng. Dataset phù hợp thử nghiệm học đường đi; chưa chứng minh cải thiện model sau huấn luyện.
 
-[![Guide tương tác LAB 19](assets/guide-preview.png)](guide/index.html)
+AI usage: ChatGPT hỗ trợ viết code và soạn báo cáo.
